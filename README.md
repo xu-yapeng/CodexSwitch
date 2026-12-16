@@ -2,7 +2,7 @@
 
 # CodexSwitch
 
-**[下载 Windows x64 版](https://github.com/xu-yapeng/CodexSwitch/releases/latest)**　·　[English](README.en.md)　·　[互动图鉴](#互动图鉴)
+**[下载 Windows x64 版](https://github.com/xu-yapeng/CodexSwitch/releases/latest)**　·　[X 帖子](https://x.com/jolekatho/status/2133261936523632661)　·　[English](README.en.md)　·　[互动图鉴](#互动图鉴)
 
 在 Codex 对话窗口里，点一下圆环就能看其他账号还剩多少额度。左边是 5 小时，右边是本周。只想盯着另一个账号的余量，点「看额度」就行，当前登录保持不变。
 

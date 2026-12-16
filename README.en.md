@@ -2,7 +2,7 @@
 
 # CodexSwitch
 
-**[Download for Windows x64](https://github.com/xu-yapeng/CodexSwitch/releases/latest)** · [简体中文](README.md) · [Scene gallery](#scene-gallery)
+**[Download for Windows x64](https://github.com/xu-yapeng/CodexSwitch/releases/latest)** · [X post](https://x.com/jolekatho/status/2133261936523632661) · [简体中文](README.md) · [Scene gallery](#scene-gallery)
 
 Check another account’s quota while you work in Codex. The left ring shows the five-hour balance and the right ring shows the weekly balance. Choose **Track** to follow a different account without changing your login.
 
