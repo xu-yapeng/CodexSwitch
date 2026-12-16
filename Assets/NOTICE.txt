@@ -1,0 +1,19 @@
+OpenMoji assets, release 16.0.0
+
+All emojis designed by OpenMoji – the open-source emoji and icon project.
+https://openmoji.org/
+https://github.com/hfg-gmuend/openmoji/tree/16.0.0/color/72x72
+License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+Full license included in OpenMoji-LICENSE.txt.
+
+Unmodified PNG files from the official color/72x72 collection:
+26BD.png  Soccer ball    https://github.com/hfg-gmuend/openmoji/blob/16.0.0/color/72x72/26BD.png
+2B50.png  Star           https://github.com/hfg-gmuend/openmoji/blob/16.0.0/color/72x72/2B50.png
+1F388.png Balloon        https://github.com/hfg-gmuend/openmoji/blob/16.0.0/color/72x72/1F388.png
+1F680.png Rocket         https://github.com/hfg-gmuend/openmoji/blob/16.0.0/color/72x72/1F680.png
+
+Displayed with scaling, translation and rotation at runtime. Any adaptations
+of these OpenMoji graphics are provided under CC BY-SA 4.0. No endorsement
+by the OpenMoji project is implied. See Upstream/LICENSE for the MIT notice
+covering the upstream Codex Account Switcher code.

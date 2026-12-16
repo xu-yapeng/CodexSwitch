@@ -1,0 +1,16 @@
+bin/
+obj/
+*.user
+*.vault
+auth.json
+*.db
+*.sqlite*
+*.jsonl
+Native/*.dll
+*.portrait
+*.legacy
+*.pdb
+*.exe
+bar.json
+*.zip
+.vs/

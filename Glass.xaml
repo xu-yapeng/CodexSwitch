@@ -1,0 +1,112 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:CodexSwitch">
+ <LinearGradientBrush x:Key="Sea" StartPoint="0,0" EndPoint="0.4,1">
+  <GradientStop Color="#E6505359" Offset="0"/><GradientStop Color="#F51C1E21" Offset="1"/>
+ </LinearGradientBrush>
+ <Style TargetType="Button">
+  <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#1A1B1C"/>
+  <Setter Property="Background" Value="#36FFFFFF"/><Setter Property="Padding" Value="13,6"/>
+  <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="MinHeight" Value="31"/><Setter Property="FontSize" Value="13"/>
+  <Setter Property="Template">
+   <Setter.Value><ControlTemplate TargetType="Button">
+    <local:GlassSurface x:Name="Plate" Background="{TemplateBinding Background}" CornerRadius="18" RenderTransformOrigin=".5,.5">
+     <Grid>
+      <Border x:Name="Tint" CornerRadius="18"/>
+      <Border x:Name="KeyboardCue" CornerRadius="18" BorderThickness="1.5"/>
+      <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+     </Grid>
+    </local:GlassSurface>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tint" Property="Background" Value="#27FFFFFF"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="KeyboardCue" Property="BorderBrush" Value="#C72378A4"/></Trigger>
+     <Trigger Property="IsPressed" Value="True">
+      <Setter TargetName="Tint" Property="Background" Value="#27111111"/>
+      <Setter TargetName="Plate" Property="RenderTransform"><Setter.Value><TranslateTransform Y="1"/></Setter.Value></Setter>
+     </Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Plate" Property="Opacity" Value=".49"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value>
+  </Setter>
+ </Style>
+ <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Background" Value="{StaticResource Sea}"/><Setter Property="Foreground" Value="White"/>
+  <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="16,7"/>
+ </Style>
+ <Style x:Key="TextAction" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Padding" Value="9,5"/><Setter Property="Background" Value="Transparent"/>
+ </Style>
+ <Style x:Key="RowAction" BasedOn="{StaticResource TextAction}" TargetType="Button">
+  <Setter Property="FontSize" Value="12.5"/><Setter Property="Padding" Value="7,3"/><Setter Property="MinHeight" Value="25"/>
+ </Style>
+ <Style x:Key="RemoveAction" BasedOn="{StaticResource RowAction}" TargetType="Button">
+  <Setter Property="Content" Value="删除"/><Setter Property="Foreground" Value="#A2233E"/>
+  <Setter Property="ToolTip" Value="从切换器删除，不影响当前登录或会话"/>
+ </Style>
+ <Style TargetType="ListBoxItem">
+  <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="Foreground" Value="#171819"/>
+  <Setter Property="Template"><Setter.Value>
+   <ControlTemplate TargetType="ListBoxItem">
+    <local:GlassSurface Margin="0,3" CornerRadius="19" Padding="15,0,9,0"><ContentPresenter/></local:GlassSurface>
+   </ControlTemplate>
+  </Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Secondary" TargetType="TextBlock">
+  <Setter Property="Foreground" Value="#343536"/><Setter Property="FontSize" Value="12.5"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+ </Style>
+ <Style TargetType="TextBox">
+  <Setter Property="Foreground" Value="#151619"/><Setter Property="Background" Value="Transparent"/>
+  <Setter Property="BorderThickness" Value="0"/><Setter Property="SelectionBrush" Value="#5196CE"/>
+  <Setter Property="CaretBrush" Value="#143C55"/>
+ </Style>
+ <Style TargetType="CheckBox">
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Foreground" Value="#1A1B1C"/>
+  <Setter Property="Template"><Setter.Value>
+   <ControlTemplate TargetType="CheckBox">
+    <StackPanel Orientation="Horizontal" Background="Transparent">
+     <local:GlassSurface x:Name="Rail" Width="40" Height="23" CornerRadius="12" Background="#44283D55" VerticalAlignment="Center">
+      <Ellipse x:Name="Dot" Fill="#FFFFFFFF" Stroke="#282D4461" Width="18" Height="18" HorizontalAlignment="Left" Margin="3,0"/>
+     </local:GlassSurface>
+     <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0"/>
+    </StackPanel>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Rail" Property="Background" Value="{StaticResource Sea}"/><Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/></Trigger>
+     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Dot" Property="Stroke" Value="MidnightBlue"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate>
+  </Setter.Value></Setter>
+ </Style>
+ <Style TargetType="Slider">
+  <Setter Property="Height" Value="27"/>
+  <Setter Property="Template"><Setter.Value>
+   <ControlTemplate TargetType="Slider">
+    <Grid Background="Transparent">
+     <Track x:Name="PART_Track" Height="25" VerticalAlignment="Center">
+      <Track.DecreaseRepeatButton><RepeatButton Command="{x:Static Slider.DecreaseLarge}" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Height="6" Background="{StaticResource Sea}" CornerRadius="3"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton>
+      <Track.Thumb><Thumb Cursor="Hand" Width="29" Height="21"><Thumb.Template><ControlTemplate><local:GlassSurface Background="#ACFFFFFF" CornerRadius="11"><Ellipse Width="8" Height="8" Fill="#393A40"/></local:GlassSurface></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      <Track.IncreaseRepeatButton><RepeatButton Command="{x:Static Slider.IncreaseLarge}" Focusable="False"><RepeatButton.Template><ControlTemplate><Border Height="6" Background="#34114570" CornerRadius="3"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton>
+     </Track>
+    </Grid>
+   </ControlTemplate>
+  </Setter.Value></Setter>
+ </Style>
+ <Style TargetType="ScrollBar">
+  <Setter Property="Width" Value="10"/>
+  <Setter Property="Template"><Setter.Value>
+   <ControlTemplate TargetType="ScrollBar">
+    <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+     <Track.DecreaseRepeatButton><RepeatButton Opacity="0" Command="{x:Static ScrollBar.PageUpCommand}"/></Track.DecreaseRepeatButton>
+     <Track.Thumb><Thumb><Thumb.Template><ControlTemplate><Border Margin="2" CornerRadius="4" Background="#55315882"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+     <Track.IncreaseRepeatButton><RepeatButton Opacity="0" Command="{x:Static ScrollBar.PageDownCommand}"/></Track.IncreaseRepeatButton>
+    </Track>
+   </ControlTemplate>
+  </Setter.Value></Setter>
+ </Style>
+ <Style TargetType="ToolTip">
+  <Setter Property="Foreground" Value="#163551"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
+   <local:GlassSurface Root="True" Padding="12,8" CornerRadius="12"><ContentPresenter/></local:GlassSurface>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+</ResourceDictionary>

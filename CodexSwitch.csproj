@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>switch.ico</ApplicationIcon>
+    <Version>2.18.0</Version>
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Native\LiveGlass.dll" LogicalName="LiveGlass.dll" />
+    <EmbeddedResource Include="Upstream\liquidImgui\LICENSE" LogicalName="LiquidImgui.LICENSE"/>
+    <None Update="Upstream\liquidImgui\LICENSE" CopyToPublishDirectory="PreserveNewest"/>
+    <EmbeddedResource Include="Assets\*.png" LogicalName="Art.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\*.txt" LogicalName="Art.%(Filename)%(Extension)" />
+    <None Update="Assets\*.txt" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Upstream\LICENSE" LogicalName="Upstream.LICENSE" />
+    <None Update="Upstream\LICENSE" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
