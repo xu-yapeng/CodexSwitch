@@ -7,7 +7,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
     dotnet .\bin\Release\net8.0-windows\win-x64\CodexSwitch.dll --test
     if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
-    Copy-Item -LiteralPath .\README.md -Destination .\bin\app\README.md -Force
+    dotnet .\bin\Release\net8.0-windows\win-x64\CodexSwitch.dll --test --english
+    if ($LASTEXITCODE -ne 0) { throw "English tests failed" }
+    Copy-Item -LiteralPath .\README.md,.\README.en.md,.\NOTICE.md -Destination .\bin\app -Force
     Copy-Item -LiteralPath .\Upstream\LICENSE -Destination .\bin\app\LICENSE -Force
 } finally {
     Pop-Location

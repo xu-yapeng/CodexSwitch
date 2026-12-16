@@ -89,6 +89,7 @@ partial class Bar:Window
     internal Bar(MainWindow manager)
     {
         InitializeComponent();
+        Ui.Apply(Resources);Ui.Apply(FlyoutPlate.Resources);
         owner=manager;
         StageHost.Child=Playfield;
         WireMini();
@@ -137,7 +138,7 @@ partial class Bar:Window
     void Remember()
     {
         try{new BarPreferences(offset,pinned,tone,hidden,options,down,zoom,folded).Write(Vault);}
-        catch{owner.Status.Text="未能保存悬浮栏偏好，本次调整仅在运行期间有效。";}
+        catch{owner.Status.Text=Ui.Pick("未能保存悬浮栏偏好，本次调整仅在运行期间有效。","Could not save preferences. Changes apply to this session only.");}
     }
     internal void Stop()
     {
@@ -283,7 +284,7 @@ partial class Bar:Window
         fetching=true;lastTry=DateTimeOffset.Now;
         finished=new(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancel=pending=new();
-        Last.Text="正在同步备用账号…";
+        Last.Text=Ui.Pick("正在同步备用账号…","Checking other accounts…");
         try
         {
             var rows=WithReadings(Quota.Others(new Accounts(Home,Vault)));
@@ -300,7 +301,7 @@ partial class Bar:Window
                 }
                 catch(Exception ex)
                 {
-                    var expired=ex is Guard && ex.Message=="请重新登录。";
+                    var expired=ex is Guard && ex.Message==Ui.Pick("请重新登录。","Sign in again.");
                     rows[i]=target with{Stale=true,RequiresLogin=expired,Reading=expired?null:target.Reading};
                 }
                 if(cancel.IsCancellationRequested)return;
@@ -336,9 +337,9 @@ partial class Bar:Window
             var block=new StackPanel();
             var header=new DockPanel();
             Button ActionButton(string caption)=>new Button{Content=caption,Padding=new Thickness(9,5,9,5),FontSize=12,Style=(Style)FindResource(typeof(Button))};
-            var action=ActionButton(target.RequiresLogin?"重新登录":"一键切换");
+            var action=ActionButton(target.RequiresLogin?Ui.Pick("重新登录","Sign in again"):Ui.Pick("一键切换","Switch"));
             action.DataContext=target;
-            action.ToolTip=target.RequiresLogin?$"重新登录「{target.DisplayName}」":$"确认后切换到「{target.DisplayName}」并自动重启 Codex";
+            action.ToolTip=target.RequiresLogin?(Ui.English?$"Sign in again to {target.DisplayName}":$"重新登录「{target.DisplayName}」"):(Ui.English?$"Confirm to switch to {target.DisplayName} and restart Codex":$"确认后切换到「{target.DisplayName}」并自动重启 Codex");
             if(!target.RequiresLogin)
             {
                 action.Style=(Style)owner.FindResource("Primary");
@@ -354,8 +355,8 @@ partial class Bar:Window
             DockPanel.SetDock(action,Dock.Right);header.Children.Add(action);
             if(target.Key!=pinned&&!target.RequiresLogin)
             {
-                var show=ActionButton("看额度");
-                show.ToolTip="仅在悬浮栏显示，不切换登录";
+                var show=ActionButton(Ui.Pick("看额度","Track"));
+                show.ToolTip=Ui.Pick("仅在悬浮栏显示，不切换登录","Show quota on the bar without switching accounts");
                 show.Margin=new Thickness(0,0,6,0);
                 show.Click+=(_,_)=>{pinned=target.Key;Remember();Present(alternatives);Flyout.IsOpen=false;};
                 DockPanel.SetDock(show,Dock.Right);header.Children.Add(show);
@@ -374,10 +375,10 @@ partial class Bar:Window
                 foreach(var w in val.Windows)
                 {
                     var row=new DockPanel{Margin=new Thickness(0,7,0,4)};
-                    var reset=Text(w.Reset==null?"":w.Countdown(DateTimeOffset.Now)+" 后重置",12,"#425872");
+                    var reset=Text(w.Reset==null?"":w.Countdown(DateTimeOffset.Now)+Ui.Pick(" 后重置"," until reset"),12,"#425872");
                     if(w.Reset!=null){clocks.Add((reset,w));reset.ToolTip=w.Deadline;}
                     DockPanel.SetDock(reset,Dock.Right);row.Children.Add(reset);
-                    row.Children.Add(Text(w.Label+"剩余 "+w.Left+"%",13));block.Children.Add(row);
+                    row.Children.Add(Text(Ui.English?$"{w.Label}   {w.Left}% left":$"{w.Label}剩余 {w.Left}%",13));block.Children.Add(row);
                     var track=new Grid{Height=5};
                     track.Children.Add(new Border{Background=GlassSurface.Track,CornerRadius=new CornerRadius(2)});
                     var fill=new Border{Background=target.Stale?Ink("#8096AB"):w.Minutes==300?Ink("#009EAD"):w.Minutes is >=8640 and <=11520?Ink("#E84876"):GlassSurface.Accent,CornerRadius=new CornerRadius(2),HorizontalAlignment=HorizontalAlignment.Left};
@@ -385,12 +386,17 @@ partial class Bar:Window
                     track.Children.Add(fill);block.Children.Add(track);
                 }
             }
-            var status=Text(target.Reading==null?target.QuotaSummary:(target.Stale?"上次数据  ":"同步于 ")+target.Reading.Time.ToString("HH:mm:ss"),11.5,target.Stale?"#803704":"#334A5F");
+            var status=Text(target.Reading==null?target.QuotaSummary:(target.Stale?Ui.Pick("上次数据  ","Last known  "):Ui.Pick("同步于 ","Updated "))+target.Reading.Time.ToString("HH:mm:ss"),11.5,target.Stale?"#803704":"#334A5F");
             status.TextTrimming=TextTrimming.CharacterEllipsis;
             status.Margin=new Thickness(0,6,0,2);block.Children.Add(status);
             Choices.Children.Add(new GlassSurface{Child=block,Margin=new Thickness(2,3,2,3),Padding=new Thickness(12,9,12,6),CornerRadius=new CornerRadius(17)});
         }
-        if(alternatives.Count==0)Choices.Children.Add(Text(fetching?"正在查询…":"请在「账号管理与设置」中添加备用账号",13,"#414750"));
+        if(alternatives.Count==0)Choices.Children.Add(Text(fetching?Ui.Pick("正在查询…","Checking…"):Ui.Pick("请在「账号管理与设置」中添加备用账号","Add another account in Accounts and settings"),13,"#414750"));
+    }
+    internal void Localize()
+    {
+        Ui.Apply(Resources);Ui.Apply(FlyoutPlate.Resources);
+        ApplyTone(tone,false);ShowLayers();DrawChoices();
     }
     void Manage(object s,RoutedEventArgs e){Flyout.IsOpen=false;owner.OpenPanel();}
 }

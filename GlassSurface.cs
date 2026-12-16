@@ -178,14 +178,15 @@ static class GlassWindow
                 button.Click+=(_,_)=>action();
                 DockPanel.SetDock(button,Dock.Right);header.Children.Add(button);
             }
-            WindowAction("关闭","\uE8BB",win.Close);
+            WindowAction(Ui.Pick("关闭","Close"),"\uE8BB",win.Close);
             if(resizable)
             {
-                WindowAction("最大化或还原","\uE922",Maximize);
-                WindowAction("最小化","\uE921",()=>win.WindowState=WindowState.Minimized);
+                WindowAction(Ui.Pick("最大化或还原","Maximize or restore"),"\uE922",Maximize);
+                WindowAction(Ui.Pick("最小化","Minimize"),"\uE921",()=>win.WindowState=WindowState.Minimized);
             }
             var title=new TextBlock{Text=win.Title,VerticalAlignment=VerticalAlignment.Center,FontSize=12.5,Foreground=GlassSurface.Label,
                 Margin=new Thickness(8,0,0,0),FontWeight=FontWeights.SemiBold};
+            title.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Title"){Source=win});
             header.Children.Add(title);
             header.MouseLeftButtonDown+=(_,e)=>{
                 if(e.Handled)return;

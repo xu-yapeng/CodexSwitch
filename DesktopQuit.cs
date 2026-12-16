@@ -55,7 +55,7 @@ static class DesktopQuit
         using var self=Process.GetCurrentProcess();
         using var snapshot=CreateToolhelp32Snapshot(2,0);
         var entry=new Entry{Size=(uint)Marshal.SizeOf<Entry>()};
-        Expect(!snapshot.IsInvalid&&Process32FirstW(snapshot,ref entry),"无法检查正在运行的 Codex 客户端，已取消。");
+        Expect(!snapshot.IsInvalid&&Process32FirstW(snapshot,ref entry),Ui.Pick("无法检查正在运行的 Codex 客户端，已取消。","Cannot check running Codex clients."));
         do
         {
             parent[entry.Id]=entry.Parent;
@@ -71,7 +71,7 @@ static class DesktopQuit
             catch(ArgumentException){}
             catch(InvalidOperationException){}
         }while(Process32NextW(snapshot,ref entry));
-        Expect(cli.All(id=>BelongsToDesktop(id,parent,desktop)),"检测到独立运行的 Codex CLI 或编辑器会话。为保护其他任务，本次未关闭桌面端，也未切换登录。");
+        Expect(cli.All(id=>BelongsToDesktop(id,parent,desktop)),Ui.Pick("检测到独立运行的 Codex CLI 或编辑器会话。为保护其他任务，本次未关闭桌面端，也未切换登录。","A separate CLI or editor session is active. Codex was left running and your login did not change."));
     }
     static bool KeysReleased()=>new[]{0x10,0x11,0x12,0x5B,0x5C,0x51}.All(key=>(GetAsyncKeyState(key)&0x8000)==0);
     internal static bool CanSend(IntPtr target,IntPtr foreground,bool enabled,bool identityVerified,bool released)
@@ -83,10 +83,10 @@ static class DesktopQuit
         bool ok=verify(h);
         var enabled=IsWindowEnabled(h)&&!IsIconic(h);
         var released=KeysReleased();
-        Expect(CanSend(h,Bar.GetForegroundWindow(),enabled,ok,released),"前台窗口或键盘状态已变化，未发送退出快捷键，请重试。");
+        Expect(CanSend(h,Bar.GetForegroundWindow(),enabled,ok,released),Ui.Pick("前台窗口或键盘状态已变化，未发送退出快捷键，请重试。","Focus or keyboard state changed. Retry the switch."));
         var sent=SendInput(4,sequence,Marshal.SizeOf<Input>());
         if(sent is >0 and <4)SendInput(2,[Key(0x51,true),Key(0x11,true)],Marshal.SizeOf<Input>());
-        Expect(sent==4,"Windows 未接受退出请求，登录未变。");
+        Expect(sent==4,Ui.Pick("Windows 未接受退出请求，登录未变。","Windows did not accept the quit request. Login unchanged."));
     }
     internal static async Task Request(IntPtr preferred,CancellationToken ct)
     {
@@ -105,7 +105,7 @@ static class DesktopQuit
         }
         if(h!=IntPtr.Zero&&IsIconic(h))ShowWindowAsync(h,9);
         for(int i=0;i<20 && IsIconic(h);i++)await Task.Delay(80,ct);
-        Expect(Bar.IsDesktop(h) && IsWindowEnabled(h),"Codex 窗口暂不可用，可能存在待处理的对话框。登录未变。");
+        Expect(Bar.IsDesktop(h) && IsWindowEnabled(h),Ui.Pick("Codex 窗口暂不可用，可能存在待处理的对话框。登录未变。","Check Codex for an open dialog. Login unchanged."));
         GetWindowThreadProcessId(h,out var pid);
         using var process=Process.GetProcessById(pid);
         bool Verify(IntPtr window)
@@ -129,6 +129,6 @@ static class DesktopQuit
             else if(++quiet>=3)return;
             await Task.Delay(250,ct).ConfigureAwait(false);
         }while(clock.Elapsed<timeout);
-        throw new Guard("Codex 尚未完成退出，可能有未保存内容或其他任务。本次没有更换登录，请处理提示后重试。");
+        throw new Guard(Ui.Pick("Codex 尚未完成退出，可能有未保存内容或其他任务。本次没有更换登录，请处理提示后重试。","Codex has not exited. Check for unsaved work and retry. Login unchanged."));
     }
 }

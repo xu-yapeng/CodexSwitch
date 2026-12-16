@@ -30,6 +30,6 @@ static class Rollouts
     {
         var files=Index(home);
         int missing=ids.Count(id=>Guid.TryParseExact(id,"D",out _) && !files.ContainsKey(id));
-        Expect(missing==0,$"有 {missing} 条会话找不到对应的原始文件，请检查数据目录。");
+        Expect(missing==0,(Ui.English?$"Missing files for {missing} sessions. Check your data folder.":$"有 {missing} 条会话找不到对应的原始文件，请检查数据目录。"));
     }
 }

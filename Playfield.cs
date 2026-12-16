@@ -37,7 +37,7 @@ internal sealed partial class Playfield:FrameworkElement
         MouseLeftButtonDown+=Down;
         MouseLeftButtonUp+=Up;
         LostMouseCapture+=(_,_)=>{pressed=Model.Pose.Pressed=false;hold.Reset();};
-        System.Windows.Automation.AutomationProperties.SetName(this,"哆啦 A 梦，单击跳跃、双击掏口袋、长按摸头，点足球踢球");
+        System.Windows.Automation.AutomationProperties.SetName(this,Ui.Pick("哆啦 A 梦，单击跳跃、双击掏口袋、长按摸头，点足球踢球","Doraemon. Click to jump, double-click for a prop, hold to pet or click the ball to kick."));
     }
     internal bool Running=>clock.IsEnabled;
     internal event Action? InkChanged;

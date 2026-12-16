@@ -57,13 +57,13 @@ static class Checks
     }
     static byte[] Fake(string sub,string revision="1")=>JsonSerializer.SerializeToUtf8Bytes(new{
         auth_mode="chatgpt",tokens=new{account_id="shared-workspace",access_token="fake-"+revision,refresh_token="fake-refresh-"+revision,
-        id_token="fake."+Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(new{sub,name="测试"+sub,email=sub+"@example.com"}))+".signature"}});
+        id_token="fake."+Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(new{sub,name=Ui.Pick("测试","Test")+sub,email=sub+"@example.com"}))+".signature"}});
     public static int Test()=>Run(()=>{
         var tmp=Path.Combine(Path.GetTempPath(),"CodexSwitchTest-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tmp);
         try
         {
-            var home=Path.Combine(tmp,"数据");
+            var home=Path.Combine(tmp,Ui.Pick("数据","Data"));
             var store=Path.Combine(tmp,"backup");
             var vault=Path.Combine(tmp,"private","vault");
             var legacy=Path.Combine(home,"accounts","profiles","b");
@@ -99,7 +99,7 @@ static class Checks
             Assert(accounts.Current()!.SequenceEqual(Fake("A")) && !Directory.Exists(vault),"preflight leaves files alone");
             var oldPath=b.Source;
             var oldFile=File.ReadAllBytes(oldPath);
-            Assert(b.Legacy && b.DisplayName=="测试B" && File.ReadAllBytes(oldPath).SequenceEqual(oldFile),"legacy account uses login name");
+            Assert(b.Legacy && b.DisplayName==Ui.Pick("测试B","TestB") && File.ReadAllBytes(oldPath).SequenceEqual(oldFile),"legacy account uses login name");
             accounts.Remove(b);
             Assert(new Accounts(home,vault).List(out _).Count==0 && File.ReadAllBytes(oldPath).SequenceEqual(oldFile),"legacy duplicate removal without source deletion");
             b=accounts.SaveLogin(Fake("B"),"B",null);
@@ -138,9 +138,9 @@ static class Checks
             Assert(accounts.Current()!.SequenceEqual(Fake("A")),"active auth retained");
             Assert(typeof(Checks).Assembly.GetManifestResourceStream("Upstream.LICENSE")!=null,"GitHub license embedded");
             var window=new MainWindow();
-            Assert(back.Email=="A@example.com" && back.AccountName=="测试A","full profile name and email");
-            window.Profiles.ItemsSource=new[]{back with {Name="工作账号",AccountName="林夏",Hint="lin@example.com"},b with {Name="个人账号",AccountName="陈言",Hint="chen@example.com",RequiresLogin=true}};
-            window.Current.Text="Alex Chen";window.CurrentEmail.Text="alex@example.com";window.CurrentPhoto.Source=Avatars.Badge("demo","Alex");window.Running.Text="当前账号  ·  Codex 正在运行";
+            Assert(back.Email=="A@example.com" && back.AccountName==Ui.Pick("测试A","TestA"),"full profile name and email");
+            window.Profiles.ItemsSource=new[]{back with {Name=Ui.Pick("工作账号","Work"),AccountName=Ui.Pick("林夏","Lin Xia"),Hint="lin@example.com"},b with {Name=Ui.Pick("个人账号","Personal"),AccountName=Ui.Pick("陈言","Yan Chen"),Hint="chen@example.com",RequiresLogin=true}};
+            window.Current.Text="Alex Chen";window.CurrentEmail.Text="alex@example.com";window.CurrentPhoto.Source=Avatars.Badge("demo","Alex");window.Running.Text=Ui.Pick("当前账号  ·  Codex 正在运行","Current account  ·  Codex is running");
             var demoFile=Path.Combine(tmp,"demo-avatar.png");
             using(var stream=typeof(Checks).Assembly.GetManifestResourceStream("Art.2B50.png")!)
             using(var output=File.Create(demoFile))stream.CopyTo(output);
@@ -152,8 +152,8 @@ static class Checks
             Assert(corner[3]==0,"circular avatar transparent corner");
             Avatars.Reset(vault,back.Key);
             Assert(Avatars.ReadPhoto(vault,back.Key)==null&&File.Exists(demoFile),"avatar reset keeps original picture");
-            window.Total.Text="1,550 条会话";window.Archived.Text="  ·  44 条已归档";
-            window.Status.Text="确认后会自动退出并重启 Codex。切换只核对会话，不创建备份。";
+            window.Total.Text=Ui.Pick("1,550 条会话","1,550 sessions");window.Archived.Text=Ui.Pick("  ·  44 条已归档","  ·  44 archived");
+            window.Status.Text=Ui.Pick("确认后会自动退出并重启 Codex。切换只核对会话，不创建备份。","Switching restarts Codex and checks local history. Backups are manual.");
             Dictionary<int,int> parents=new(){{23,17},{17,10},{28,29},{29,28}};
             Assert(DesktopQuit.BelongsToDesktop(23,parents,[10])&&!DesktopQuit.BelongsToDesktop(50,parents,[10])&&!DesktopQuit.BelongsToDesktop(28,parents,[10]),"desktop CLI distinguished from independent and cyclic parent chains");
             Assert(DesktopQuit.CanSend(10,10,true,true,true)&&!DesktopQuit.CanSend(10,11,true,true,true)
@@ -171,7 +171,7 @@ static class Checks
             var now=DateTimeOffset.Now;
             meter.Windows[0]=meter.Windows[0] with{Reset=now.AddHours(4.6)};
             meter.Windows[1]=meter.Windows[1] with{Reset=now.AddDays(4.9)};
-            Assert(meter.Windows[0].Countdown(now.AddDays(1))=="待更新","no simulated resets");
+            Assert(meter.Windows[0].Countdown(now.AddDays(1))==Ui.Pick("待更新","Pending"),"no simulated resets");
             var bar=new Bar(window);
             Assert(!bar.Topmost && Bar.CanDisplay(10,10,20,30,true,false,false),"normal z-order on active Codex");
             Assert(!Bar.CanDisplay(40,10,20,30,true,false,false) && !Bar.CanDisplay(0,10,20,0,true,false,false),"other windows and desktop suppress bar");
@@ -191,18 +191,18 @@ static class Checks
             Fails(()=>Quota.Isolated(accounts,vault,b,(dir,data,ct)=>Task.FromResult(meter with{Key=a}),default).GetAwaiter().GetResult(),"different profile cannot supply usage");
             Fails(()=>Quota.Isolated(accounts,vault,back,(dir,data,ct)=>throw new Exception(),default).GetAwaiter().GetResult(),"active lookup blocked");
             var before=accounts.Load(b);
-            Assert((b with{Name="1"}).DisplayName=="测试B" && Profile.Title("","demo@example.org")=="demo@example.org","ignore numeric aliases and use email fallback");
+            Assert((b with{Name="1"}).DisplayName==Ui.Pick("测试B","TestB") && Profile.Title("","demo@example.org")=="demo@example.org","ignore numeric aliases and use email fallback");
             Fails(()=>accounts.Remove(b with{Updated=b.Updated.AddSeconds(-1)}),"stale deletion request refused");
             Fails(()=>accounts.SaveLogin(Fake("C"),"C",b.Key),"re-login identity guard");
             var refreshed=accounts.SaveLogin(Fake("B","3"),"ignored",null);
             Fails(()=>accounts.UpdateExisting(b,before,Fake("B","4")),"stale quota update refused");
-            Assert(refreshed.DisplayName=="测试B" && accounts.List(out _).Count==2 && accounts.Load(refreshed).SequenceEqual(Fake("B","3")),"duplicate login retains identity");
+            Assert(refreshed.DisplayName==Ui.Pick("测试B","TestB") && accounts.List(out _).Count==2 && accounts.Load(refreshed).SequenceEqual(Fake("B","3")),"duplicate login retains identity");
             Fails(()=>accounts.Remove(refreshed with{Source=accounts.Active}),"forged deletion path rejected");
             accounts.Remove(refreshed);
             Assert(!File.Exists(refreshed.Source) && new Accounts(home,vault).List(out _).Single().Key==a && File.ReadAllBytes(oldPath).SequenceEqual(oldFile),"encrypted login removed without reviving legacy copies");
             Fails(()=>accounts.UpdateExisting(refreshed,Fake("B","3"),Fake("B","4")),"late query cannot resurrect removed login");
-            var again=accounts.SaveLogin(Fake("B","5"),"重新添加",null);
-            Assert(again.DisplayName=="测试B" && accounts.List(out _).Count==2,"explicit re-add works");
+            var again=accounts.SaveLogin(Fake("B","5"),Ui.Pick("重新添加","Add again"),null);
+            Assert(again.DisplayName==Ui.Pick("测试B","TestB") && accounts.List(out _).Count==2,"explicit re-add works");
             var currentRow=accounts.List(out _).Single(x=>x.Key==a);
             accounts.Remove(accounts.List(out _).Single(x=>x.Key==a));
             Assert(!File.Exists(currentRow.Source) && accounts.Current()!.SequenceEqual(Fake("A")) && baseline.SequenceEqual(backup.Scan()) && service.VerifyHistory()==2,"forget current saved copy leaves live login and sessions intact");
@@ -234,17 +234,17 @@ static class Checks
             Assert(new DesktopLifetime(true,0).ShouldQuit(46000,false,false)&&!new DesktopLifetime(false,0).ShouldQuit(46000,false,false),"orphan trigger exits, manually opened manager still usable");
             File.WriteAllText(Path.Combine(vault,"bar.json"),"broken");
             Assert(BarPreferences.Read(vault)==new BarPreferences(),"invalid preferences fall back safely");
-            var first=b with{Name="个人账号",AccountName="陈言",Hint="chen@example.com",Reading=response with{Windows=[new(300,86,now.AddHours(4.52)),new(10080,72,now.AddDays(3.41))]}};
-            var second=back with{Name="工作账号",AccountName="林夏",Hint="lin@example.com",Reading=meter with{Key=back.Key,Windows=[new(300,83,now.AddHours(3)),new(10080,65,now.AddDays(3))]}};
+            var first=b with{Name=Ui.Pick("个人账号","Personal"),AccountName=Ui.Pick("陈言","Yan Chen"),Hint="chen@example.com",Reading=response with{Windows=[new(300,86,now.AddHours(4.52)),new(10080,72,now.AddDays(3.41))]}};
+            var second=back with{Name=Ui.Pick("工作账号","Work"),AccountName=Ui.Pick("林夏","Lin Xia"),Hint="lin@example.com",Reading=meter with{Key=back.Key,Windows=[new(300,83,now.AddHours(3)),new(10080,65,now.AddDays(3))]}};
             System.Windows.Controls.Button[] RowButtons()=>bar.Choices.Children.OfType<GlassSurface>().Select(tile=>tile.Child).OfType<System.Windows.Controls.StackPanel>()
                 .SelectMany(row=>row.Children.OfType<System.Windows.Controls.DockPanel>().Take(1))
                 .SelectMany(header=>header.Children.OfType<System.Windows.Controls.Button>())
                 .Where(button=>button.DataContext is Profile).ToArray();
             bar.PaintSample([first,second with{RequiresLogin=true,Reading=null}]);
-            Assert(System.Windows.Automation.AutomationProperties.GetName(bar.WeekButton)=="每周剩余额度" && RowButtons().Select(btn=>btn.Content).SequenceEqual(new[]{"一键切换","重新登录"}),"collapsed bar is a list trigger and expired login stays separate");
+            Assert(System.Windows.Automation.AutomationProperties.GetName(bar.WeekButton)==Ui.Pick("每周剩余额度","Weekly quota remaining") && RowButtons().Select(btn=>btn.Content).SequenceEqual(new[]{Ui.Pick("一键切换","Switch"),Ui.Pick("重新登录","Sign in again")}),"collapsed bar is a list trigger and expired login stays separate");
             bar.PaintSample([first,second]);
             var actions=RowButtons();
-            Assert(actions.Length==2 && actions.All(btn=>Equals(btn.Content,"一键切换") && System.Windows.Controls.DockPanel.GetDock(btn)==System.Windows.Controls.Dock.Right)
+            Assert(actions.Length==2 && actions.All(btn=>Equals(btn.Content,Ui.Pick("一键切换","Switch")) && System.Windows.Controls.DockPanel.GetDock(btn)==System.Windows.Controls.Dock.Right)
                 && actions.Select(btn=>((Profile)btn.DataContext).Key).SequenceEqual(new[]{first.Key,second.Key}),"right-side switch buttons bound to the respective profiles");
             bar.ApplyTone("#1F3549",false);
             Assert(window.ColorsRow.Children.Count==8 && window.Hex.Text=="#1F3549","manager palette and custom background synchronized");
@@ -299,14 +299,14 @@ static class Checks
                 Assert(JsonSerializer.Deserialize<GlassOptions>(JsonSerializer.Serialize(optics))==optics,"persist strip "+enabled);
             }
             bar.ApplyOptions(new(Glass:originalGlass),false);
-            Render((FrameworkElement)window.Content,644,661,"native-preview");
+            Render((FrameworkElement)window.Content,Ui.English?704:644,661,"native-preview");
             Assert(window.Content is GlassSurface {Root:true} && bar.Flyout.Child is GlassSurface {Root:true},"glass surfaces cover manager and flyout");
-            var prompt=window.BuildPrompt("确认切换","切换到「工作账号」？\n\n确认后将自动退出 Codex，切换账号并重新打开。请先保存工作，等待正在执行的任务完成。\n\n保留本地会话。继续旧对话时，新账号可能收到原会话上下文。",null,out _,out _,out var go,out var no);
+            var prompt=window.BuildPrompt(Ui.Pick("确认切换","Confirm switch"),Ui.Pick("切换到「工作账号」？\n\n确认后将自动退出 Codex，切换账号并重新打开。请先保存工作，等待正在执行的任务完成。\n\n保留本地会话。继续旧对话时，新账号可能收到原会话上下文。","Switch to Work?\n\nSave your work before restarting Codex. Continuing an existing conversation can share context with the new account."),null,out _,out _,out var go,out var no);
             prompt.Measure(new Size(434,double.PositiveInfinity));
             Render(prompt,434,(int)Math.Ceiling(prompt.DesiredSize.Height),"confirm-preview");
             Assert(prompt.Root&&!go.IsDefault&&no.IsCancel,"glass confirmation retains cancel-first behavior");
             Assert(PlayOptions.Defaults is {Activity:Activity.Lively,Quality:Quality.Smooth,Pace:Pace.Slow,Glass:{StripAlpha:52,StripFrost:true,Bend:100,Blur:100}},"portable appearance defaults");
-            var danger=window.BuildPrompt("确认删除","从切换器删除「个人账号」？\n\n将删除保存在本机的登录副本。当前登录和会话不受影响。",null,out _,out _,out var remove,out var stop);
+            var danger=window.BuildPrompt(Ui.Pick("确认删除","Remove account"),Ui.Pick("从切换器删除「个人账号」？\n\n将删除保存在本机的登录副本。当前登录和会话不受影响。","Remove Personal?\n\nOnly the saved sign-in is removed. Current login and history stay intact."),null,out _,out _,out var remove,out var stop);
             danger.Measure(new Size(434,double.PositiveInfinity));
             Render(danger,434,(int)Math.Ceiling(danger.DesiredSize.Height),"delete-preview");
             Assert(!remove.IsDefault && stop.IsCancel&&remove.Background is LinearGradientBrush,"destructive actions require explicit confirmation");
@@ -318,7 +318,7 @@ static class Checks
             quickMenu.Measure(new Size(410,double.PositiveInfinity));
             Assert(quickMenu.DesiredSize.Height<500 && RowButtons().Length==2,"compact account switcher");
             Render(quickMenu,410,(int)Math.Ceiling(quickMenu.DesiredSize.Height),"menu-preview");
-            Render(GlassWindow.Wrap(window.BuildAppearance(new(),_=>{})),506,1320,"appearance");
+            Render(GlassWindow.Wrap(window.BuildAppearance(new(),_=>{})),Ui.English?614:506,1420,"appearance");
             Assert(window.Profiles.ActualHeight>110 && Math.Abs(bar.FiveButton.ActualWidth-29)<=.5 && Math.Abs(bar.WeekButton.ActualWidth-29)<=.5,$"WPF panel and quota bar layout {window.Profiles.ActualHeight} {bar.FiveButton.ActualWidth} {bar.WeekButton.ActualWidth}");
             StageChecks.Run(bar,window,vault,Assert);
         }

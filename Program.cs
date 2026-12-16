@@ -5,7 +5,8 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        if(args.Length==1 && args[0]=="--test")return Checks.Test();
+        Ui.Initialize(args);
+        if(args.Contains("--test"))return Checks.Test();
         if(args.Length==1 && args[0]=="--probe")return Checks.Probe();
         if(args.Length==1 && args[0]=="--quota")return Quota.Probe();
         bool follow=args.Contains("--follow")||args.Contains("--bar");
@@ -14,7 +15,7 @@ static class Program
         using var wake=new EventWaitHandle(false,EventResetMode.AutoReset,@"Local\CodexSwitch-Panel");
         if(!created) { if(!follow)wake.Set();return 0; }
         var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
-        app.DispatcherUnhandledException+=(_,e)=>{MessageBox.Show(Platform.Explain(e.Exception),"Codex 账号切换器");e.Handled=true;};
+        app.DispatcherUnhandledException+=(_,e)=>{MessageBox.Show(Platform.Explain(e.Exception),Ui.Pick("Codex 账号切换器","CodexSwitch"));e.Handled=true;};
         var main=new MainWindow();
         app.MainWindow=main;
         var listener=ThreadPool.RegisterWaitForSingleObject(wake,(_,_)=>app.Dispatcher.BeginInvoke(()=>main.OpenPanel()),null,Timeout.Infinite,false);

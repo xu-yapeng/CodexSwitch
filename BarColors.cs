@@ -10,9 +10,9 @@ partial class Bar
     string tone="#FFFFFF";
     string contrastBase="#FFFFFF";
     bool dark;
-    static readonly (string Name,string Color)[] tones=[
-        ("瓷白","#FFFFFF"),("银灰","#E9ECF1"),("薄荷","#DDF3E8"),("雾蓝","#DCEBFF"),
-        ("淡紫","#EFE6FF"),("杏色","#FFEDDA"),("深海","#1F3549"),("石墨","#27282B")
+    static (string Name,string Color)[] tones=>[
+        (Ui.Pick("瓷白","White"),"#FFFFFF"),(Ui.Pick("银灰","Silver"),"#E9ECF1"),(Ui.Pick("薄荷","Mint"),"#DDF3E8"),(Ui.Pick("雾蓝","Mist"),"#DCEBFF"),
+        (Ui.Pick("淡紫","Lilac"),"#EFE6FF"),(Ui.Pick("杏色","Peach"),"#FFEDDA"),(Ui.Pick("深海","Ocean"),"#1F3549"),(Ui.Pick("石墨","Graphite"),"#27282B")
     ];
     internal static bool ValidColor(string input)=>Regex.IsMatch(input,@"\A#[0-9a-fA-F]{6}\z");
     internal static double Light(Color c)
@@ -38,7 +38,7 @@ partial class Bar
             var chip=new Border{Width=22,Height=22,Background=Ink(hex),CornerRadius=new CornerRadius(11),BorderThickness=new Thickness(1),BorderBrush=Ink("#24000000")};
             if(chosen)chip.Child=new TextBlock{Text="\uE73E",FontFamily=new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),FontSize=12,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Foreground=Ink(Light(Ink(hex).Color)<.179?"#FFFFFF":"#202020")};
             var button=new Button{Style=(Style)FindResource("TextAction"),Padding=new Thickness(3),Content=chip,ToolTip=title+"  "+hex};
-            AutomationProperties.SetName(button,"背景色 "+title);
+            AutomationProperties.SetName(button,Ui.Pick("背景色 ","Background ")+title);
             button.Click+=(_,_)=>ApplyTone(hex);
             row.Children.Add(button);
         }
@@ -73,8 +73,8 @@ public partial class MainWindow
     void ColorClick(object sender,RoutedEventArgs e)
     {
         var color="#"+Hex.Text.Trim().TrimStart('#');
-        if(!Bar.ValidColor(color)){Status.Text="请输入 6 位十六进制颜色，如 #E9F5ED。";Hex.Focus();Hex.SelectAll();return;}
-        Status.Text="已保存悬浮栏背景色。";
+        if(!Bar.ValidColor(color)){Status.Text=Ui.Pick("请输入 6 位十六进制颜色，如 #E9F5ED。","Enter six hex digits, such as #E9F5ED.");Hex.Focus();Hex.SelectAll();return;}
+        Status.Text=Ui.Pick("已保存悬浮栏背景色。","Background saved.");
         bar?.ApplyTone(color);
     }
 }

@@ -6,18 +6,18 @@ record Profile(string Key,string Name,string Source,bool Legacy,DateTime Updated
     public string AccountName {get;init;}="";
     public string DisplayName=>Title(AccountName,Hint);
     internal static string Title(string name,string email)=>name.Length>0?name:email.Length>0?email:"ChatGPT";
-    public string Email=>Hint.Length>0?Hint:"未提供邮箱";
+    public string Email=>Hint.Length>0?Hint:Ui.Pick("未提供邮箱","Email unavailable");
     public System.Windows.Media.ImageSource Portrait=>Avatars.Get(Key,DisplayName);
     internal Meter? Reading {get;init;}
     internal bool Stale {get;init;}
-    public string QuotaSummary => RequiresLogin ? "重新登录后可查询额度" :
-        Reading==null ? (Stale?"额度暂不可用，请刷新":"正在查询额度…") :
-        (Stale?"上次数据  ·  ":"")+string.Join("     ",Reading.Windows.Select(w=>$"{w.Label}剩余 {w.Left}%"))+
+    public string QuotaSummary => RequiresLogin ? Ui.Pick("重新登录后可查询额度","Sign in again to check usage") :
+        Reading==null ? (Stale?Ui.Pick("额度暂不可用，请刷新","Usage unavailable. Refresh to retry."):Ui.Pick("正在查询额度…","Checking usage…")) :
+        (Stale?Ui.Pick("上次数据  ·  ","Last known  ·  "):"")+string.Join("     ",Reading.Windows.Select(w=>(Ui.English?$"{w.Label} {w.Left}% left":$"{w.Label}剩余 {w.Left}%")))+
         "    ·    "+Reading.Time.ToString("HH:mm:ss");
-    public string ResetText => Reading==null?"":string.Join("    ",Reading.Windows.Select(w=>w.Label+" "+(w.Reset?.ToLocalTime().ToString("M/d HH:mm")??"时间未知")+" 重置"));
+    public string ResetText => Reading==null?"":string.Join("    ",Reading.Windows.Select(w=>w.Label+Ui.Pick(" "," resets ")+(w.Reset?.ToLocalTime().ToString("M/d HH:mm")??Ui.Pick("时间未知","time pending"))+Ui.Pick(" 重置","")));
     public string FullQuota => Reading?.Detail??QuotaSummary;
-    public string Info => DisplayName+"\n"+Email+"\n"+(RequiresLogin ? "登录已过期" : Legacy ? "旧版记录" : "已保存") + "  ·  " + Updated.ToString("yyyy/M/d");
-    public string ActionText => RequiresLogin ? "重新登录" : "切换";
+    public string Info => DisplayName+"\n"+Email+"\n"+(RequiresLogin ? Ui.Pick("登录已过期","Sign-in expired") : Legacy ? Ui.Pick("旧版记录","Legacy profile") : Ui.Pick("已保存","Saved")) + "  ·  " + Updated.ToString("yyyy/M/d");
+    public string ActionText => RequiresLogin ? Ui.Pick("重新登录","Sign in again") : Ui.Pick("切换","Switch");
 }
 record Secret(string Name, byte[] Auth);
 sealed class Accounts(string home,string vault)
@@ -27,7 +27,7 @@ sealed class Accounts(string home,string vault)
     static string Required(JsonElement root,string name)
     {
         if(root.TryGetProperty(name,out var prop) && prop.ValueKind==JsonValueKind.String && !string.IsNullOrWhiteSpace(prop.GetString())) return prop.GetString()!;
-        throw new Guard("登录信息不完整，请用浏览器重新登录。");
+        throw new Guard(Ui.Pick("登录信息不完整，请用浏览器重新登录。","Incomplete sign-in. Sign in again in your browser."));
     }
     public static string Key(byte[] bytes)=>Describe(bytes).Key;
     static bool OldLoginExpired(byte[] bytes)
@@ -47,12 +47,12 @@ sealed class Accounts(string home,string vault)
         using var doc=JsonDocument.Parse(bytes);
         var root=doc.RootElement;
         if(root.TryGetProperty("auth_mode",out var mode) && mode.ValueKind!=JsonValueKind.Null)
-            Expect(mode.GetString()=="chatgpt","本机版只支持 ChatGPT 登录。");
-        if(!root.TryGetProperty("tokens",out var t)) throw new Guard("未找到 ChatGPT 登录信息。");
+            Expect(mode.GetString()=="chatgpt",Ui.Pick("本机版只支持 ChatGPT 登录。","Only ChatGPT sign-in is supported."));
+        if(!root.TryGetProperty("tokens",out var t)) throw new Guard(Ui.Pick("未找到 ChatGPT 登录信息。","ChatGPT sign-in not found."));
         Required(t,"refresh_token");
         Required(t,"access_token");
         var parts=Required(t,"id_token").Split('.');
-        Expect(parts.Length==3,"登录记录格式错误。");
+        Expect(parts.Length==3,Ui.Pick("登录记录格式错误。","Invalid sign-in record."));
         var payload=parts[1].Replace('-','+').Replace('_','/');
         using var claims=JsonDocument.Parse(Convert.FromBase64String(payload.PadRight((payload.Length+3)/4*4,'=')));
         var sub=Required(claims.RootElement,"sub");
@@ -60,7 +60,7 @@ sealed class Accounts(string home,string vault)
         var account=t.TryGetProperty("account_id",out var selected) ? selected.GetString():null;
         if(string.IsNullOrWhiteSpace(account))
         {
-            Expect(claims.RootElement.TryGetProperty("https://api.openai.com/auth",out var auth),"缺少登录工作区。");
+            Expect(claims.RootElement.TryGetProperty("https://api.openai.com/auth",out var auth),Ui.Pick("缺少登录工作区。","Workspace missing."));
             account=Required(auth,"chatgpt_account_id");
         }
         string Field(string field){
@@ -77,18 +77,18 @@ sealed class Accounts(string home,string vault)
     static byte[] Read(string p)
     {
         Plain(p);
-        Expect(new FileInfo(p).Length is >0 and <1048576,"账号文件大小异常。");
+        Expect(new FileInfo(p).Length is >0 and <1048576,Ui.Pick("账号文件大小异常。","Unexpected account file size."));
         return File.ReadAllBytes(p);
     }
     public byte[]? Current() => File.Exists(Active)?Read(Active):null;
     public byte[] Load(Profile p)
     {
         var auth=p.Legacy ? Read(p.Source) : Decrypt(p.Source).Auth;
-        Expect(Key(auth)==p.Key,"账号记录已经变化，请刷新后重试。");
+        Expect(Key(auth)==p.Key,Ui.Pick("账号记录已经变化，请刷新后重试。","Account changed. Refresh and retry."));
         return auth;
     }
     static Secret Decrypt(string path) => JsonSerializer.Deserialize<Secret>(
-        ProtectedData.Unprotect(Read(path),Entropy,DataProtectionScope.CurrentUser)) ?? throw new Guard("无法读取本机加密账号。");
+        ProtectedData.Unprotect(Read(path),Entropy,DataProtectionScope.CurrentUser)) ?? throw new Guard(Ui.Pick("无法读取本机加密账号。","Cannot open this encrypted account."));
     static byte[] Protect(Secret data)=>ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(data),Entropy,DataProtectionScope.CurrentUser);
     string Alias(string key)=>Path.Combine(vault,key+".legacy");
     string VaultFile(string key)=>Path.Combine(vault,key+".vault");
@@ -96,7 +96,7 @@ sealed class Accounts(string home,string vault)
     {
         var found=List(out _).SingleOrDefault(p=>p.Key==expected.Key);
         Expect(found!=null && found.Source==expected.Source && found.Name==expected.Name &&
-            found.Legacy==expected.Legacy && found.Updated==expected.Updated,"账号记录已经变化，请刷新后重试。");
+            found.Legacy==expected.Legacy && found.Updated==expected.Updated,Ui.Pick("账号记录已经变化，请刷新后重试。","Account changed. Refresh and retry."));
         return found!;
     }
     public void Remove(Profile expected)
@@ -109,19 +109,19 @@ sealed class Accounts(string home,string vault)
         if(!p.Legacy)
         {
             var file=VaultFile(p.Key);
-            Expect(file==p.Source && Regex.IsMatch(p.Key,@"\A[A-F0-9]{64}\z"),"账号文件位置异常。");
+            Expect(file==p.Source && Regex.IsMatch(p.Key,@"\A[A-F0-9]{64}\z"),Ui.Pick("账号文件位置异常。","Unexpected account path."));
             Resolve(p);
             SecureFiles.RejectLinks(file);
             File.Delete(file);
         }
-        Expect(!List(out _).Any(x=>x.Key==p.Key),"账号仍在列表中，请刷新后查看。");
+        Expect(!List(out _).Any(x=>x.Key==p.Key),Ui.Pick("账号仍在列表中，请刷新后查看。","Account still listed. Refresh and check again."));
     }
     internal void UpdateExisting(Profile p,byte[] original,byte[] updated)
     {
-        Expect(!p.Legacy && p.Source==Path.Combine(vault,p.Key+".vault") && Key(updated)==p.Key,"禁止跨账号写入。");
+        Expect(!p.Legacy && p.Source==Path.Combine(vault,p.Key+".vault") && Key(updated)==p.Key,Ui.Pick("禁止跨账号写入。","Cannot write to a different account."));
         var saved=Decrypt(p.Source);
         var blob=Protect(new Secret(saved.Name,updated));
-        SecureFiles.AtomicWrite(p.Source,blob,()=>Expect(Load(Resolve(p)).SequenceEqual(original),"账号记录已更改。"));
+        SecureFiles.AtomicWrite(p.Source,blob,()=>Expect(Load(Resolve(p)).SequenceEqual(original),Ui.Pick("账号记录已更改。","Account record changed.")));
     }
     public List<Profile> List(out int invalid)
     {
@@ -133,7 +133,7 @@ sealed class Accounts(string home,string vault)
             {
                 var item=legacy?new Secret(label,Read(f)):Decrypt(f);
                 var (key,hint,profileName)=Describe(item.Auth);
-                if(!legacy) Expect(Path.GetFileNameWithoutExtension(f)==key,"加密记录不匹配。");
+                if(!legacy) Expect(Path.GetFileNameWithoutExtension(f)==key,Ui.Pick("加密记录不匹配。","Encrypted record mismatch."));
                 if(map.TryGetValue(key,out var prior) && (!prior.Legacy || prior.Updated>=File.GetLastWriteTime(f))) return;
                 var name=item.Name;
                 if(legacy && File.Exists(Alias(key)))
@@ -164,11 +164,11 @@ sealed class Accounts(string home,string vault)
                 {
                     Plain(dir);
                     var file=Path.Combine(dir,"auth.json");
-                    if(File.Exists(file)) Add(file,true,"旧账号 "+Path.GetFileName(dir));
+                    if(File.Exists(file)) Add(file,true,Ui.Pick("旧账号 ","Legacy account ")+Path.GetFileName(dir));
                 }
             }
             foreach(var file in Directory.EnumerateFiles(root,"*.auth.json").Order())
-                Add(file,true,"旧账号 "+Path.GetFileName(file)[..^10]);
+                Add(file,true,Ui.Pick("旧账号 ","Legacy account ")+Path.GetFileName(file)[..^10]);
         }
         invalid=skipped;
         return map.Values.OrderBy(x=>x.Legacy).ThenByDescending(x=>x.Updated).ToList();
@@ -181,15 +181,15 @@ sealed class Accounts(string home,string vault)
         var file=VaultFile(key);
         var blob=Protect(new Secret(name,bytes));
         Atomic(file,blob);
-        Expect(Decrypt(file).Auth.SequenceEqual(bytes),"加密保存校验未通过。");
+        Expect(Decrypt(file).Auth.SequenceEqual(bytes),Ui.Pick("加密保存校验未通过。","Could not verify the encrypted copy."));
         return new Profile(key,name,file,false,File.GetLastWriteTime(file),hint){AccountName=profileName};
     }
     internal Profile SaveLogin(byte[] data,string name,string? expectedKey)
     {
         var key=Key(data);
         var active=Current();
-        Expect(active==null || Key(active)!=key,"浏览器返回了当前账号。请在浏览器中选择另一个账号。");
-        Expect(expectedKey==null || key==expectedKey,"登录身份与所选账号不一致，未覆盖原记录。");
+        Expect(active==null || Key(active)!=key,Ui.Pick("浏览器返回了当前账号。请在浏览器中选择另一个账号。","Your browser returned the current account. Choose a different one."));
+        Expect(expectedKey==null || key==expectedKey,Ui.Pick("登录身份与所选账号不一致，未覆盖原记录。","Account mismatch. The original record was kept."));
         var existing=List(out _).SingleOrDefault(x=>x.Key==key);
         return Save(data,existing?.Name??name);
     }
@@ -216,7 +216,7 @@ sealed class Accounts(string home,string vault)
             }
             await Task.WhenAll(stdout,stderr);
             var file=Path.Combine(temp,"auth.json");
-            Expect(p.ExitCode==0 && File.Exists(file),"浏览器登录未完成，原账号未切换。");
+            Expect(p.ExitCode==0 && File.Exists(file),Ui.Pick("浏览器登录未完成，原账号未切换。","Sign-in did not finish. Your account is unchanged."));
             var data=Read(file);
             return SaveLogin(data,name,expectedKey);
         }

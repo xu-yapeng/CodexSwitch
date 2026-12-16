@@ -1,8 +1,8 @@
 # CodexSwitch
 
-[English](README.en.md) · [下载 Windows x64 版](../../releases/latest)
+[English](README.en.md) · [下载 Windows x64 版](https://github.com/xu-yapeng/CodexSwitch/releases/latest)
 
-在 Codex 桌面端看另一个账号还剩多少额度。点一下圆环，就能比较各账号的 5 小时和每周余额、查看重置时间，或切换到选中的账号。
+在 Codex 桌面端看另一个账号还剩多少额度。点一下圆环，就能比较各账号的 5 小时和每周余额、查看重置时间，或切换到选中的账号。界面支持简体中文和英文。首次启动跟随系统语言，点右上角的语言按钮即可切换，选择会自动保存。
 
 ![悬浮栏与切换菜单，使用虚构数据](docs/switch.png)
 

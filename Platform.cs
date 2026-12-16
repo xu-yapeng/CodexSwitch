@@ -38,25 +38,25 @@ static class Platform
     {
         Expect(Directory.Exists(Home) && File.Exists(Path.Combine(Home,"state_5.sqlite"))
             && File.Exists(Path.Combine(Home,"thread_history_1.sqlite")) && Directory.Exists(Path.Combine(Home,"sessions")),
-            "本机历史库路径发生变化，已暂停切换。");
+            Ui.Pick("本机历史库路径发生变化，已暂停切换。","Cannot find the local history database. Switch paused."));
         foreach (var scope in new[]{EnvironmentVariableTarget.User,EnvironmentVariableTarget.Process,EnvironmentVariableTarget.Machine})
         {
             var h = Environment.GetEnvironmentVariable("CODEX_HOME",scope);
-            if (!string.IsNullOrEmpty(h)) Expect(Path.TrimEndingDirectorySeparator(Path.GetFullPath(h)).Equals(Home,StringComparison.OrdinalIgnoreCase),"CODEX_HOME 已更改，请检查数据位置。");
-            Expect(string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CODEX_SQLITE_HOME",scope)),"检测到独立数据库目录，已暂停切换。");
+            if (!string.IsNullOrEmpty(h)) Expect(Path.TrimEndingDirectorySeparator(Path.GetFullPath(h)).Equals(Home,StringComparison.OrdinalIgnoreCase),Ui.Pick("CODEX_HOME 已更改，请检查数据位置。","CODEX_HOME changed. Check the data folder."));
+            Expect(string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CODEX_SQLITE_HOME",scope)),Ui.Pick("检测到独立数据库目录，已暂停切换。","Separate SQLite directories are unsupported."));
         }
         var cfg = Path.Combine(Home,"config.toml");
         if(File.Exists(cfg))
         foreach(var line in File.ReadLines(cfg))
         {
-            Expect(!Regex.IsMatch(line,@"^\s*sqlite_home\s*="),"检测到独立数据库目录，已暂停切换。");
+            Expect(!Regex.IsMatch(line,@"^\s*sqlite_home\s*="),Ui.Pick("检测到独立数据库目录，已暂停切换。","Separate SQLite directories are unsupported."));
             if (Regex.IsMatch(line,@"^\s*cli_auth_credentials_store\s*="))
-                Expect(Regex.IsMatch(line,"^\\s*cli_auth_credentials_store\\s*=\\s*['\"]file['\"]\\s*(#.*)?$"),"需要 Codex 的文件登录模式。");
+                Expect(Regex.IsMatch(line,"^\\s*cli_auth_credentials_store\\s*=\\s*['\"]file['\"]\\s*(#.*)?$"),Ui.Pick("需要 Codex 的文件登录模式。","Use file-based Codex login."));
         }
     }
 
     public static void Expect(bool ok,string message) { if(!ok) throw new Guard(message); }
-    public static void Plain(string path) => Expect((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0,"检测到重定向文件或目录，已停止操作。");
+    public static void Plain(string path) => Expect((File.GetAttributes(path)&FileAttributes.ReparsePoint)==0,Ui.Pick("检测到重定向文件或目录，已停止操作。","Redirected path detected. Operation stopped."));
 
     public static void PrivateDirectory(string path)
     {
@@ -67,7 +67,7 @@ static class Platform
         var actual = dir.GetAccessControl();
         Expect(user.Equals(actual.GetOwner(typeof(SecurityIdentifier))) && actual.AreAccessRulesProtected &&
             actual.GetAccessRules(true,true,typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().All(a=>a.IdentityReference.Equals(user)||a.IdentityReference.Value=="S-1-5-18"),
-            "数据文件夹的访问权限不符合要求，已暂停。");
+            Ui.Pick("数据文件夹的访问权限不符合要求，已暂停。","Folder permissions failed validation."));
     }
 
     public static void Atomic(string file, byte[] data) => SecureFiles.AtomicWrite(file,data);
@@ -80,7 +80,7 @@ static class Platform
     {
         uint n=0,len=0;
         GetPackagesByPackageFamily(Family,ref n,IntPtr.Zero,ref len,IntPtr.Zero);
-        Expect(n is >0 and <100 && len<100000,"未找到本机 Codex 安装包。");
+        Expect(n is >0 and <100 && len<100000,Ui.Pick("未找到本机 Codex 安装包。","Codex package not found."));
         var names=Marshal.AllocHGlobal((int)n*IntPtr.Size);
         var buffer=Marshal.AllocHGlobal((int)len*2);
         try
@@ -99,7 +99,7 @@ static class Platform
             }
         }
         finally { Marshal.FreeHGlobal(names); Marshal.FreeHGlobal(buffer); }
-        throw new Guard("未找到桌面端附带的 Codex CLI。");
+        throw new Guard(Ui.Pick("未找到桌面端附带的 Codex CLI。","Bundled Codex CLI not found."));
     }
     public static DesktopInstallation Installation()
     {
@@ -107,19 +107,19 @@ static class Platform
         var manifest=System.Xml.Linq.XDocument.Load(Path.Combine(package,"AppxManifest.xml"));
         var app=manifest.Descendants().Single(x=>x.Name.LocalName=="Application" && (string?)x.Attribute("Id")=="App");
         var path=Path.GetFullPath(Path.Combine(package,(string)app.Attribute("Executable")!));
-        Expect(path.StartsWith(package+"\\",StringComparison.OrdinalIgnoreCase) && File.Exists(path),"找不到桌面应用程序。");
+        Expect(path.StartsWith(package+"\\",StringComparison.OrdinalIgnoreCase) && File.Exists(path),Ui.Pick("找不到桌面应用程序。","Desktop app not found."));
         return new DesktopInstallation(path,Family+"!App");
     }
     public static Task Launch() => new DesktopController(_=>Task.FromResult(Installation())).OpenAsync(CancellationToken.None);
 
     public static string Explain(Exception ex) => ex switch {
         Guard => ex.Message,
-        UnauthorizedAccessException => "没有文件访问权限。请检查本机数据目录。",
-        IOException => "读写失败，请检查磁盘空间和文件占用。",
-        CryptographicException => "当前 Windows 用户无法解密此账号，请重新登录。",
-        JsonException or FormatException => "账号或备份格式不完整，已停止操作。",
-        OperationCanceledException => "已取消操作。",
-        _ => "操作未完成，请刷新后重试。错误类型为 "+ex.GetType().Name
+        UnauthorizedAccessException => Ui.Pick("没有文件访问权限。请检查本机数据目录。","Access denied. Check the local data folder."),
+        IOException => Ui.Pick("读写失败，请检查磁盘空间和文件占用。","Check free space and file permissions."),
+        CryptographicException => Ui.Pick("当前 Windows 用户无法解密此账号，请重新登录。","Sign in again. Windows could not decrypt this account."),
+        JsonException or FormatException => Ui.Pick("账号或备份格式不完整，已停止操作。","Incomplete login or backup format."),
+        OperationCanceledException => Ui.Pick("已取消操作。","Cancelled."),
+        _ => Ui.Pick("操作未完成，请刷新后重试。错误类型为 ","Refresh and retry. Error type: ")+ex.GetType().Name
     };
 }
 sealed class Guard(string message):Exception(message);

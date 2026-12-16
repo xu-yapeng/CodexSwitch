@@ -38,8 +38,8 @@
   <Setter Property="FontSize" Value="12.5"/><Setter Property="Padding" Value="7,3"/><Setter Property="MinHeight" Value="25"/>
  </Style>
  <Style x:Key="RemoveAction" BasedOn="{StaticResource RowAction}" TargetType="Button">
-  <Setter Property="Content" Value="删除"/><Setter Property="Foreground" Value="#A2233E"/>
-  <Setter Property="ToolTip" Value="从切换器删除，不影响当前登录或会话"/>
+  <Setter Property="Content" Value="{DynamicResource Local318}"/><Setter Property="Foreground" Value="#A2233E"/>
+  <Setter Property="ToolTip" Value="{DynamicResource Local319}"/>
  </Style>
  <Style TargetType="ListBoxItem">
   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>

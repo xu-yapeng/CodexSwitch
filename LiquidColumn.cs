@@ -113,19 +113,19 @@ partial class Bar
         FiveColumn.Set(reading,stale,glass);
         WeekColumn.Set(reading,stale,glass);
         var name=alternatives.FirstOrDefault(x=>x.Key==pinned)?.DisplayName;
-        var hint=name==null?"暂无备用账号":("正在显示「"+name+"」"+(stale?" · 上次数据":""));
-        Last.Text=fetching?"正在同步备用账号…":hint+"   ·   左 5 小时，右周额度";
+        var hint=name==null?Ui.Pick("暂无备用账号","No other accounts"):(Ui.Pick("正在显示「","Tracking ")+name+Ui.Pick("」","")+(stale?Ui.Pick(" · 上次数据"," · Last known"):""));
+        Last.Text=fetching?Ui.Pick("正在同步备用账号…","Checking other accounts…"):hint+Ui.Pick("   ·   左 5 小时，右周额度","   ·   Left: 5h   Right: week");
         void Describe(Button button,bool weekly)
         {
             var window=LiquidColumn.Select(reading,weekly);
-            var info=window==null?"暂无数据":$"剩余 {window.Left}%   {window.Deadline}";
-            AutomationProperties.SetHelpText(button,hint+"   "+info+"，点击打开账号列表");
+            var info=window==null?Ui.Pick("暂无数据","No data"):(Ui.English?$"{window.Left}% left   {window.Deadline}":$"剩余 {window.Left}%   {window.Deadline}");
+            AutomationProperties.SetHelpText(button,hint+"   "+info+Ui.Pick("，点击打开账号列表",". Click for accounts"));
         }
         Describe(FiveButton,false);Describe(WeekButton,true);
     }
     readonly List<(TextBlock Text,QuotaWindow Window)> clocks=[];
     internal void PreviewClock(DateTimeOffset now)
     {
-        foreach(var item in clocks)item.Text.Text=item.Window.Countdown(now)+" 后重置";
+        foreach(var item in clocks)item.Text.Text=item.Window.Countdown(now)+Ui.Pick(" 后重置"," until reset");
     }
 }

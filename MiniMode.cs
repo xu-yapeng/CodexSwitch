@@ -33,7 +33,7 @@ partial class Bar
         Surface.Visibility=!folded&&!options.Cartoon?Visibility.Visible:Visibility.Collapsed;
         FiveButton.Visibility=WeekButton.Visibility=folded?Visibility.Collapsed:Visibility.Visible;
         MiniButton.Visibility=folded?Visibility.Visible:Visibility.Collapsed;
-        FoldButton.Content=folded?"展开":"折叠";
+        FoldButton.Content=folded?Ui.Pick("展开","Expand"):Ui.Pick("折叠","Fold");
     }
     void ToggleFold(object sender,RoutedEventArgs e)=>SetFolded(!folded);
     internal void SetFolded(bool value,bool save=true)
